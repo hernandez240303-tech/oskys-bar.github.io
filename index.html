@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>Oskys Bar ¡Viva El Alcohol!</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+        body {
+            background: #000;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; width: 100vw; overflow: hidden;
+            font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', 'Impact', sans-serif;
+        }
+        #game-container {
+            position: relative; width: 100%; height: 100%;
+            max-width: 450px; max-height: 800px; aspect-ratio: 9 / 16;
+            border: 4px solid #d4af37; background: #050505;
+            overflow: hidden;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.8), 0 0 30px rgba(212, 175, 55, 0.3);
+        }
+        canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+        
+        /* =========================================
+           🔥 INTERFAZ DE INICIO ESTILO NEÓN
+        =========================================== */
+        
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: radial-gradient(circle at center, #1a0b02 0%, #050505 100%);
+            color: #fff; text-align: center; z-index: 10; padding: 30px;
+        }
+
+        #menu-over {
+            background-image: 
+                linear-gradient(to bottom, rgba(5,5,5,0.9), rgba(5,5,5,0.95)),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200' viewBox='0 0 400 200'%3E%3Cg fill='%231a0b02' fill-opacity='0.4'%3E%3Cpath d='M20 180 v-60 c0-10 5-15 10-15 h10 c5 0 10 5 10 15 v60 z'/%3E%3Cpath d='M60 185 v-70 c0-12 6-18 12-18 h16 c6 0 12 6 12 18 v70 z'/%3E%3Cpath d='M110 180 v-50 c0-8 4-12 8-12 h14 c4 0 8 4 8 12 v50 z'/%3E%3Cpath d='M160 190 v-90 c0-15 8-22 15-22 h20 c7 0 15 7 15 22 v90 z'/%3E%3Cpath d='M220 180 v-60 c0-10 5-15 10-15 h10 c5 0 10 5 10 15 v60 z'/%3E%3Cpath d='M260 185 v-70 c0-12 6-18 12-18 h16 c6 0 12 6 12 18 v70 z'/%3E%3Cpath d='M310 180 v-50 c0-8 4-12 8-12 h14 c4 0 8 4 8 12 v50 z'/%3E%3Cpath d='M350 190 v-90 c0-15 8-22 15-22 h20 c7 0 15 7 15 22 v90 z'/%3E%3C/g%3E%3C/svg%3E");
+            background-position: center bottom;
+            background-repeat: repeat-x;
+            background-size: 100% auto;
+        }
+
+        @keyframes neonFlicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+                text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 40px #f1c40f, 0 0 70px #f1c40f, 0 0 90px #f39c12;
+                color: #fff;
+            }
+            20%, 22%, 24%, 55% {
+                text-shadow: 0 0 2px rgba(255,255,255,0.2);
+                color: rgba(255,255,255,0.1);
+            }
+        }
+
+        h1.neon-title { 
+            color: #fff; 
+            font-size: 4rem; 
+            line-height: 0.85; 
+            margin-bottom: 35px; 
+            font-family: 'Impact', sans-serif;
+            text-transform: uppercase;
+            animation: neonFlicker 4s infinite alternate;
+            transform: rotate(-5deg);
+        }
+
+        h1.neon-title span {
+            display: block;
+            font-size: 2.2rem;
+            color: #e74c3c;
+            animation: neonFlicker 3s infinite alternate;
+            animation-delay: 0.5s;
+        }
+
+        .cantina-sub {
+            font-family: 'Segoe UI Emoji', sans-serif;
+            font-size: 1.1rem;
+            color: #a0a0a0;
+            margin-top: -20px;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transform: rotate(-2deg);
+        }
+
+        @keyframes titlePulse { 
+            0% { transform: scale(1) rotate(-1deg); } 
+            100% { transform: scale(1.04) rotate(1deg); text-shadow: 0 0 30px rgba(241, 196, 15, 1), 4px 4px 0px #c0392b; } 
+        }
+
+        h1#over-title {
+            font-family: 'Impact', sans-serif;
+            font-size: 3.8rem;
+            line-height: 1;
+            margin-bottom: 15px;
+            color: #f1c40f;
+            text-shadow: 3px 3px 0px #c0392b;
+            filter: drop-shadow(0 0 10px rgba(241, 196, 15, 0.7));
+            animation: impactDrop 0.8s cubic-bezier(0.215, 0.610, 0.355, 1.000) both,
+                       titlePulse 2s infinite alternate ease-in-out 0.8s;
+        }
+
+        @keyframes impactDrop {
+            0% { transform: translateY(-500px) scale(3); opacity: 0; }
+            60% { transform: translateY(20px) scale(0.9); opacity: 1; }
+            80% { transform: translateY(-5px) scale(1.05); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        .grid-select { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 12px; 
+            width: 100%; 
+            max-width: 340px;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .bottle-btn {
+            background: linear-gradient(135deg, #222 0%, #0a0a0a 100%); 
+            color: #d4af37; 
+            border: 2px solid #333;
+            padding: 14px 5px; border-radius: 12px; cursor: pointer;
+            font-family: 'Impact'; font-size: 1rem; 
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.7);
+            display: flex; justify-content: center; align-items: center;
+        }
+        
+        .bottle-btn:hover { 
+            background: linear-gradient(135deg, #111 0%, #000 100%);
+            border-color: #f1c40f;
+            color: #fff; 
+            transform: translateY(-3px) scale(1.03); 
+            box-shadow: 0 8px 15px rgba(241, 196, 15, 0.2);
+        }
+
+        @keyframes bottleFloat {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(3deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        @keyframes floorGlow {
+            0% { transform: scale(1); opacity: 0.4; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 0.4; }
+        }
+
+        .preview-container {
+            position: relative;
+            width: 200px;
+            height: 250px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+        }
+
+        #preview-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            animation: bottleFloat 3s ease-in-out infinite;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
+            z-index: 2;
+        }
+
+        .preview-floor {
+            position: absolute;
+            bottom: 10px;
+            width: 120px;
+            height: 20px;
+            background: radial-gradient(ellipse at center, rgba(241, 196, 15, 0.6) 0%, rgba(241, 196, 15, 0) 70%);
+            animation: floorGlow 3s ease-in-out infinite;
+            z-index: 1;
+        }
+
+        .preview-details {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            width: 100%;
+            max-width: 320px;
+            margin-bottom: 25px;
+        }
+
+        @keyframes bubbleUp {
+            0% { background-position: 0 0, 0 0; }
+            100% { background-position: 0 -120px, 0 -60px; }
+        }
+
+        .main-btn {
+            position: relative;
+            padding: 16px 35px; font-size: 1.6rem; 
+            color: white; border: none; border-radius: 50px; cursor: pointer;
+            font-family: 'Impact', sans-serif;
+            letter-spacing: 1px;
+            transition: all(0.1s) ease;
+            overflow: hidden;
+            background-color: #f39c12;
+            background-image: 
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='1.5' fill='rgba(255,255,255,0.3)'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 15 15'%3E%3Ccircle cx='7.5' cy='7.5' r='1' fill='rgba(255,255,255,0.2)'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            animation: bubbleUp 4s linear infinite;
+            box-shadow: 0 6px 0px #a36209, 0 10px 20px rgba(0,0,0,0.4); 
+            margin-top: 15px; text-transform: uppercase;
+        }
+        
+        .main-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0px #a36209, 0 12px 25px rgba(0,0,0,0.5);
+            animation-duration: 1.5s;
+        }
+
+        .main-btn:active { 
+            transform: translateY(4px); 
+            box-shadow: 0 2px 0px #a36209, 0 5px 10px rgba(0,0,0,0.3); 
+        }
+
+        .main-btn.red-liquid {
+            background-color: #c0392b;
+            box-shadow: 0 6px 0px #7b241c, 0 10px 20px rgba(0,0,0,0.4);
+        }
+        .main-btn.red-liquid:hover { box-shadow: 0 8px 0px #7b241c, 0 12px 25px rgba(0,0,0,0.5); }
+        .main-btn.red-liquid:active { box-shadow: 0 2px 0px #7b241c, 0 5px 10px rgba(0,0,0,0.3); }
+
+        .main-btn.green-liquid {
+            background-color: #27ae60;
+            box-shadow: 0 6px 0px #1e8449, 0 10px 20px rgba(0,0,0,0.4);
+        }
+        .main-btn.green-liquid:hover { box-shadow: 0 8px 0px #1e8449, 0 12px 25px rgba(0,0,0,0.5); }
+        .main-btn.green-liquid:active { box-shadow: 0 2px 0px #1e8449, 0 5px 10px rgba(0,0,0,0.3); }
+
+        .hidden { display: none !important; }
+
+        .status-bar { 
+            position: absolute; top: 140px; left: 0; width: 100%; 
+            text-align: center; color: #f1c40f; font-size: 1.4rem; 
+            font-weight: bold; pointer-events: none; text-shadow: 0 2px 10px #000;
+            z-index: 5; letter-spacing: 2px;
+            font-family: 'Impact', sans-serif;
+            animation: bounce 1s infinite alternate;
+        }
+        
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-5px); }
+        }
+
+        .invul-bar-container {
+            position: absolute; bottom: 30px; left: 50%;
+            transform: translateX(-50%); width: 70%; height: 10px;
+            background: rgba(255,255,255,0.1); border-radius: 10px;
+            overflow: hidden; border: 1px solid rgba(255,0,0,0.3);
+            z-index: 5;
+        }
+        
+        .invul-bar-fill {
+            height: 100%; width: 100%;
+            background: linear-gradient(to right, #ff416c, #ff4b2b);
+            box-shadow: 0 0 10px #ff4b2b;
+            transition: width 0.1s linear;
+        }
+
+        #game-container::after {
+            content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            background: radial-gradient(circle, transparent(40%), rgba(0,0,0,0.7) 100%);
+        }
+
+        .hud-coins {
+            position: absolute; top: 20px; right: 20px;
+            background: rgba(0,0,0,0.6);
+            padding: 8px 15px; border-radius: 20px;
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            color: #d4af37; font-family: 'Impact'; font-size: 1.4rem;
+            display: flex; align-items: center; gap: 8px;
+            z-index: 5;
+            backdrop-filter: blur(4px);
+        }
+
+        .coin-icon {
+            display: inline-block;
+            animation: coinSpin 2s linear infinite;
+        }
+
+        @keyframes coinSpin {
+            0% { transform: rotateY(0deg); }
+            100% { transform: rotateY(360deg); }
+        }
+
+        #over-score-container {
+            display: flex; justify-content: center; align-items: flex-start;
+            width: 100%; max-width: 320px; margin: 15px 0; gap: 20px;
+        }
+
+        .score-block {
+            display: flex; flex-direction: column; align-items: center;
+            background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px;
+            flex: 1; border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        
+        .score-block span:first-child { color: #a0a0a0; font-size: 0.9rem; margin-bottom: 5px; }
+
+        .score-number {
+            font-size: 2.5rem; color: #f1c40f;
+            font-family: 'Impact', sans-serif;
+            text-shadow: 0 0 15px rgba(241, 196, 15, 0.4);
+        }
+        
+        #over-coins {
+            background: linear-gradient(90deg, transparent, rgba(212,175,55,0.2), transparent);
+            padding: 10px 30px; border-radius: 5px;
+            font-family: 'Impact'; letter-spacing: 1px; font-size: 1.3rem !important;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="status" class="status-bar"></div>
+    <div id="hud-coins-container" class="hud-coins hidden"><span class="coin-icon">💰</span><span id="hud-coins-text">0</span></div>
+    
+    <div id="invul-bar" class="invul-bar-container hidden">
+        <div id="invul-bar-fill" class="invul-bar-fill"></div>
+    </div>
+    
+    <canvas id="game"></canvas>
+    
+    <div id="menu-start" class="overlay">
+        <h1 class="neon-title">OSKYS<br><span>BAR</span></h1>
+        <p class="cantina-sub">🍺 ¡Viva El Alcohol! 🥃</p>
+        <button class="main-btn" onclick="showSelection()">ENTRAR A LA CANTINA</button>
+        <div style="position: absolute; bottom: 20px; font-size: 0.8rem; color: #555; font-family: sans-serif;">
+            Bebe con moderación (o no, es un juego)
+        </div>
+    </div>
+
+    <div id="menu-select" class="overlay hidden">
+        <h2 style="color: #d4af37; font-family: 'Impact'; font-size: 1.8rem; margin-bottom: 15px; text-shadow: 0 2px 10px rgba(0,0,0,0.5);">¿QUÉ TE VAS A CHINGAR?</h2>
+        <div class="grid-select">
+            <button class="bottle-btn" onclick="previewBottle('tequila')">UN TEQUILITA</button>
+            <button class="bottle-btn" onclick="previewBottle('bacacho')">UN BACACHITO</button>
+            <button class="bottle-btn" onclick="previewBottle('vodka')">UN VODKITA</button>
+            <button class="bottle-btn" onclick="previewBottle('whisky')">UN WHISKY</button>
+            <button class="bottle-btn" onclick="previewBottle('mezcal')">UN MEZCALITO</button>
+            <button class="bottle-btn" onclick="previewBottle('brandy')">UN BRANDY</button>
+            <button class="bottle-btn" onclick="previewBottle('brugal')">UN BRUGALCITO</button>
+            <button class="bottle-btn" onclick="previewBottle('caguama')">LA CAGUAMITA</button>
+        </div>
+    </div>
+
+    <div id="menu-preview" class="overlay hidden">
+        <h2 id="preview-title" style="color: #d4af37; font-family: 'Impact'; font-size: 2.2rem; text-shadow: 0 2px 10px rgba(0,0,0,0.5); text-transform: uppercase;"></h2>
+        
+        <div class="preview-container">
+            <img id="preview-img" src="" alt="Bebida">
+            <div class="preview-floor"></div>
+        </div>
+
+        <div class="preview-details">
+            <p id="preview-desc" style="color: #fff; font-style: italic; font-size: 1rem;"></p>
+        </div>
+
+        <div style="display: flex; gap: 15px; width: 100%; max-width: 320px;">
+            <button class="main-btn red-liquid" style="flex: 1; font-size: 1.2rem; padding: 12px;" onclick="showSelection()">VOLVER</button>
+            <button class="main-btn green-liquid" style="flex: 1.5; font-size: 1.2rem; padding: 12px;" onclick="startGame()">¡A JUGAR!</button>
+        </div>
+    </div>
+
+    <div id="menu-over" class="overlay hidden">
+        <h1 id="over-title">MAMASTE</h1>
+        <p id="over-msg" style="font-style: italic; margin: 5px 0; min-height: 50px; color: #ddd; font-size: 1.1rem; max-width: 280px;"></p>
+        
+        <div id="over-score-container">
+            <div class="score-block">
+                <span>PUNTOS</span>
+                <span id="current-score-over" class="score-number">0</span>
+            </div>
+            <div class="score-block">
+                <span>RÉCORD</span>
+                <span id="high-score-over" class="score-number">0</span>
+            </div>
+        </div>
+        <div id="over-coins" style="color:#d4af37; font-size:1.1rem; margin-bottom: 15px;"></div>
+        
+        <button class="main-btn red-liquid" onclick="showSelection()">CAMBIAR BEBIDA</button>
+        <button class="main-btn green-liquid" onclick="startGame()">¡OTRA RONDA!</button>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = 400, H = 711;
+canvas.width = W; canvas.height = H;
+
+const gameMusic = new Audio('musica.mp3');
+const gameOverMusic = new Audio('musica2.mp3'); 
+gameMusic.loop = true; 
+gameOverMusic.loop = false; 
+
+function playMusicWithFade() {
+    gameMusic.volume = 0; 
+    gameMusic.currentTime = 2; 
+    gameMusic.play().catch(e => console.log("Autoplay bloqueado."));
+    
+    let fadeInInterval = setInterval(() => {
+        if (gameMusic.volume < 0.9) gameMusic.volume += 0.05;
+        else { gameMusic.volume = 1; clearInterval(fadeInInterval); }
+    }, 100);
+}
+
+function stopMusic() { gameMusic.pause(); gameMusic.currentTime = 2; }
+function playGameOverMusic() { gameOverMusic.currentTime = 0; gameOverMusic.volume = 1.0; gameOverMusic.play().catch(e => console.log("Error audio.")); }
+
+const BOTTLE_DATA = {
+    tequila: { name: "Un Tequilita", desc: "El rey de las pedas. Fuerte, directo y no perdona. Si fallas, te va a dar un perro perro azotón.", img: new Image(), frases: ["¡Ya valiste madre, el tequila te revolcó!", "¡Ese shot te puso bien pendejo, ni lo sentiste!", "¡Ya andas diciendo pura mamada, bájale!"] },
+    bacacho: { name: "Un Bacachito", desc: "El mejor amigo de las aguas locas. Te deja cruzado rapidito si no sabes controlarlo.", img: new Image(), frases: ["¡El Bacacho te dejó bien pinche cruzado!", "¡Ya estás bien necio, ni quién te aguante!", "¡Otro trago y te vas directo al suelo, compa!"] },
+    vodka: { name: "Un Vodkita", desc: "Parece agua pero pega como patada de mula. Te confías y terminas hablando en ruso.", img: new Image(), frases: ["¡Eso no era agua, era putazo directo!", "¡Ni lo viste venir y ya te cargó el payaso!", "¡Te aplicó la de 'tranqui' y mocos!"] },
+    whisky: { name: "Un Whisky", desc: "Para ponerse fino pero igual terminar bien doblado. Dice que saca lo elegante, pero nomás te apendeja.", img: new Image(), frases: ["¡Mucho whisky y ya te crees de varo, pero estás bien pedo!", "¡Hablas bien fino pero dices puras babosadas!", "¡Te sientes elegante pero ya estás bien doblado!"] },
+    mezcal: { name: "Un Mezcalito", desc: "Para todo mal, mezcal. Y para todo bien, también. Trae un gusanito dispuesto a mandarte al piso.", img: new Image(), frases: ["¡El mezcal sí te puso una arrastrada!", "¡Ese gusanito te mandó derechito al piso!", "¡Ya estás abrazando el suelo como compa fiel!"] },
+    brandy: { name: "Un Brandy", desc: "Ideal para sacar las penas y contarle tu vida a los desconocidos. Te pone bien intenso.", img: new Image(), frases: ["¡Ya andas bien intenso contando tu vida a todos!", "¡Ese brandy te sacó lo sentimental bien cabrón!", "¡Ya estás llorando por cosas que ni al caso!"] },
+    brugal: { name: "Un Brugalcito", desc: "Ron del bueno para ponerse bien caribeño y alegre. Te pone a bailar aunque tengas dos pies izquierdos.", img: new Image(), frases: ["¡El Brugal te puso a dar vueltas y terminaste en el suelo!", "¡Ya andas bien mareado por dártelas de caribeño!", "¡Ese ron te pegó sabroso y ya estás desconectado!"] },
+    caguama: { name: "La Caguamita", desc: "La mera jefa de las banquetas. Es estorbosa y pesada, pero con el primer trago se te olvida todo.", img: new Image(), frases: ["¡Te bajaste la caguama y ya valiste!", "¡Ya estás bien torcido y apenas vas empezando!", "¡Te fuiste como hilo de media, sin freno!"], scale: 0.6, hitboxReduction: 12 }
+};
+Object.keys(BOTTLE_DATA).forEach(key => BOTTLE_DATA[key].img.src = key + ".png");
+
+const POWERUP_IMGS = { limon: new Image(), shot: new Image(), moneda: new Image() };
+POWERUP_IMGS.limon.src = "limon.png"; POWERUP_IMGS.shot.src = "shot.png"; POWERUP_IMGS.moneda.src = "moneda.png";
+
+const PHRASES = ["¡ÉCHALE!", "¡OTRO!", "¡SIN MIEDO!", "¡SALUD!", "¡DALE!", "¡AY AY AY!"];
+let selectedKey = 'tequila';
+
+// CAVA DE FONDOS ALEATORIOS
+const backgroundUrls = ["fondo1.jpg", "fondo2.jpg", "fondo3.jpg", "fondo4.jpg"];
+let currentBackgroundImg = new Image();
+
+let state = { mode: "START", score: 0, high: localStorage.getItem("ft_high") || 0, frame: 0, shake: 0, scorePop: 0, timeScale: 1, invul: 0, flash: 0, eventTimer: 0, currentEvent: null, eventDuration: 0, coinsCollected: 0 };
+let bird = { x: 70, y: 300, w: 46, h: 64, v: 0, g: 0.42, j: -8.5, r: 0 };
+let pipes = [], powerups = [], splinters = [], floatingTexts = [], particles = [];
+let pipeTimer = 0;
+
+let bgScroll = 0;
+const bgSpeed = 1; 
+
+function showSelection() {
+    document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+    document.getElementById('hud-coins-container').classList.add('hidden');
+    document.getElementById('menu-select').classList.remove('hidden');
+}
+
+function previewBottle(key) {
+    selectedKey = key;
+    const data = BOTTLE_DATA[key];
+    
+    document.getElementById('preview-title').innerText = data.name;
+    document.getElementById('preview-desc').innerText = data.desc;
+    
+    const imgEl = document.getElementById('preview-img');
+    imgEl.src = key + ".png";
+    
+    if (key === 'caguama') imgEl.style.transform = "scale(1.2)";
+    else imgEl.style.transform = "scale(1)";
+
+    document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+    document.getElementById('menu-preview').classList.remove('hidden');
+}
+
+function triggerRandomEvent() {
+    const events = ["desmadre", "apagon"];
+    const chosen = events[Math.floor(Math.random() * events.length)];
+    state.currentEvent = chosen; state.eventDuration = 180; state.eventTimer = 0;
+    
+    if (chosen === "desmadre") floatingTexts.push({x: W/2, y: H/2, txt: "¡SE ARMÓ EL DESMADRE!", l: 1.2, glitch: true});
+    if (chosen === "apagon") floatingTexts.push({x: W/2, y: H/2, txt: "¡APAGÓN!", l: 1.2, glitch: true});
+}
+
+let screenCracks = [];
+function generateScreenCracks() {
+    screenCracks = [];
+    const points = 12;
+    for(let i=0; i<points; i++) {
+        let lines = [];
+        let cx = bird.x + bird.w/2;
+        let cy = bird.y + bird.h/2;
+        let angle = (i / points) * Math.PI * 2 + (Math.random() * 0.5);
+        let dist = 50 + Math.random() * 200;
+        lines.push({x1: cx, y1: cy, x2: cx + Math.cos(angle)*dist, y2: cy + Math.sin(angle)*dist});
+        screenCracks.push(lines);
+    }
+}
+
+function startGame() {
+    document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+    
+    // ELEGIR FONDO ALEATORIO AL INICIAR PARTIDA
+    const randomBgUrl = backgroundUrls[Math.floor(Math.random() * backgroundUrls.length)];
+    currentBackgroundImg.src = randomBgUrl;
+
+    bird.y = 300; bird.v = 0; bird.r = 0;
+    pipes = []; powerups = []; splinters = []; floatingTexts = []; particles = []; screenCracks = [];
+    state.score = 0; state.frame = 0; state.shake = 0; state.timeScale = 1; state.invul = 0; state.flash = 0;
+    state.eventTimer = 0; state.currentEvent = null; state.eventDuration = 0; state.coinsCollected = 0; 
+    document.getElementById('hud-coins-container').classList.remove('hidden');
+    document.getElementById('hud-coins-text').innerText = "0";
+    document.getElementById('invul-bar').classList.add('hidden');
+    playMusicWithFade();
+    pipeTimer = 0; state.mode = "PLAY";
+}
+
+function gameOver() {
+    if (state.mode === "OVER" || state.invul > 0) return;
+    const costoRevivir = 3; 
+    if (state.coinsCollected >= costoRevivir) {
+        state.coinsCollected -= costoRevivir; 
+        document.getElementById('hud-coins-text').innerText = state.coinsCollected; 
+        state.invul = 120; bird.v = -6; state.flash = 0.6;
+        floatingTexts.push({x: W/2, y: H/2, txt: "¡EL SEGUNDO AIRE!", l: 1.5});
+        return; 
+    }
+    stopMusic(); playGameOverMusic(); 
+    state.mode = "OVER"; state.shake = 20;
+    generateScreenCracks(); 
+
+    for(let i=0; i<40; i++) {
+        splinters.push({ x: bird.x + bird.w/2, y: bird.y + bird.h/2, vx: (Math.random()-0.5)*25, vy: (Math.random()-0.5)*25, s: Math.random()*6+2, l: 1.0 });
+    }
+
+    setTimeout(() => {
+        const data = BOTTLE_DATA[selectedKey];
+        document.getElementById('over-msg').innerText = data.frases[Math.floor(Math.random()*data.frases.length)];
+        document.getElementById('current-score-over').innerText = state.score;
+        document.getElementById('high-score-over').innerText = state.high;
+        document.getElementById('over-coins').innerHTML = `$ Monedas: ${state.coinsCollected}`;
+        document.getElementById('hud-coins-container').classList.add('hidden'); 
+        document.getElementById('invul-bar').classList.add('hidden');
+        document.getElementById('menu-over').classList.remove('hidden');
+    }, 800);
+}
+
+function createJumpParticle() {
+    for(let i=0; i<8; i++) {
+        particles.push({ x: bird.x + 10, y: bird.y + bird.h - 10, vx: -Math.random() * 3 - 2, vy: Math.random() * 2 - 1, size: Math.random() * 8 + 4, l: 1.0, type: 'humo'});
+    }
+}
+
+function update() {
+    if (state.mode === "OVER") {
+        splinters.forEach((s, i) => { s.x += s.vx; s.y += s.vy; s.vy += 0.5; s.l -= 0.015; if(s.l <= 0) splinters.splice(i, 1); });
+        return;
+    }
+    if (state.mode !== "PLAY") return;
+
+    state.frame++;
+    if(state.flash > 0) state.flash -= 0.1;
+
+    bgScroll -= bgSpeed * state.timeScale;
+    if (bgScroll <= -W) {
+        bgScroll = 0;
+    }
+    
+    if(state.scorePop > 0) state.scorePop -= 0.08;
+
+    if(state.invul > 0) {
+        state.invul -= state.timeScale;
+        document.getElementById('invul-bar').classList.remove('hidden');
+        document.getElementById('invul-bar-fill').style.width = `${(state.invul / 280) * 100}%`;
+        if(state.invul <= 0) document.getElementById('invul-bar').classList.add('hidden');
+    }
+
+    state.eventTimer += state.timeScale;
+    if (!state.currentEvent && state.eventTimer > 600) triggerRandomEvent();
+
+    if (state.currentEvent) {
+        state.eventDuration -= state.timeScale;
+        if (state.currentEvent === "desmadre") state.shake = 15;
+        if (state.eventDuration <= 0) { state.currentEvent = null; state.eventTimer = 0; }
+    } else {
+        state.shake = Math.min(8, state.score * 0.25);
+    }
+
+    canvas.style.filter = `blur(${Math.min(1.5, state.score * 0.08)}px)`;
+    bird.v += bird.g * state.timeScale;
+    bird.y += bird.v * state.timeScale;
+    bird.r = Math.min(Math.PI/4, Math.max(-Math.PI/6, bird.v * 0.1));
+
+    particles.forEach((p, i) => { 
+        p.x += p.vx * state.timeScale; p.y += p.vy * state.timeScale; 
+        if(p.type === 'humo') p.l -= 0.02 * state.timeScale;
+        if(p.l <= 0) particles.splice(i, 1); 
+    });
+
+    pipeTimer += state.timeScale;
+    if (pipeTimer >= 90) {
+        pipeTimer = 0;
+        const gap = Math.max(130, 195 - (state.score * 1.5)); 
+        const top = Math.random() * (H - gap - 250) + 120;
+        pipes.push({ x: W, w: 90, top: top, bottom: top + gap, passed: false });
+
+        if(Math.random() < 0.25) {
+            let types = ['limon', 'shot', 'moneda'];
+            powerups.push({ x: W + 180, y: top + gap/2, type: types[Math.floor(Math.random()*types.length)], phase: 0, size: 45 });
+        }
+    }
+
+    const bData = BOTTLE_DATA[selectedKey];
+    const hReduction = bData.hitboxReduction || 0;
+
+    pipes.forEach(p => {
+        p.x -= (3.5 + (state.score * 0.12)) * state.timeScale;
+        
+        if (bird.x + 10 + hReduction < p.x + p.w && bird.x + bird.w - 10 - hReduction > p.x) {
+            if (bird.y + 10 + hReduction < p.top || bird.y + bird.h - 10 - hReduction > p.bottom) {
+                if(state.invul <= 0) gameOver();
+            }
+        }
+        if (!p.passed && p.x + p.w < bird.x) { 
+            state.score++; p.passed = true; state.scorePop = 1.2; 
+            if(state.score % 5 === 0) {
+                state.flash = 0.5;
+                floatingTexts.push({x: W/2, y: H/2, txt: PHRASES[Math.floor(Math.random()*PHRASES.length)], l: 1.0});
+            }
+            if(state.score > state.high) { state.high = state.score; localStorage.setItem("ft_high", state.high); } 
+        }
+    });
+
+    powerups.forEach((pw, i) => {
+        pw.x -= (3.5 + (state.score * 0.12)) * state.timeScale;
+        pw.phase += 0.1;
+        let dx = (bird.x + bird.w/2) - pw.x;
+        let dy = (bird.y + bird.h/2) - (pw.y + Math.sin(pw.phase)*15);
+        if(Math.sqrt(dx*dx + dy*dy) < 45) {
+            state.flash = 0.4;
+            if(pw.type === 'limon') { state.timeScale = 0.7; setTimeout(()=>state.timeScale=1, 5000); }
+            if(pw.type === 'shot') state.invul = 280; 
+            if(pw.type === 'moneda') { state.coinsCollected++; document.getElementById('hud-coins-text').innerText = state.coinsCollected; floatingTexts.push({x: pw.x, y: pw.y, txt: "+1 ", l:1.0}); }
+            powerups.splice(i, 1);
+        }
+    });
+
+    floatingTexts.forEach((t, i) => { t.y -= 2; t.l -= 0.02; if(t.l <= 0) floatingTexts.splice(i, 1); });
+    if (pipes[0]?.x < -120) pipes.shift();
+    if (powerups[0]?.x < -100) powerups.shift();
+    if (bird.y + bird.h > H || bird.y < -50) gameOver();
+    
+    let statusText = "";
+    if(state.invul > 0) statusText = "¡INMORTAL KABRON! ";
+    else if(state.timeScale < 1) statusText = "DATE UN BAJON.";
+    document.getElementById('status').innerText = statusText;
+}
+
+function draw() {
+    ctx.clearRect(0, 0, W, H);
+    let dx = Math.sin(state.frame * 0.1) * state.shake, dy = Math.cos(state.frame * 0.1) * state.shake;
+    
+    ctx.save();
+    ctx.translate(dx, dy);
+
+    // DIBUJAR FONDO INFINITO DINÁMICO (Seamless)
+    if (currentBackgroundImg.complete) {
+        ctx.drawImage(currentBackgroundImg, bgScroll, 0, W, H);
+        ctx.drawImage(currentBackgroundImg, bgScroll + W, 0, W, H);
+
+        ctx.fillStyle = "rgba(0,0,0,0.15)"; 
+        ctx.fillRect(bgScroll + W - 2, 0, 4, H); 
+        ctx.fillRect(bgScroll - 2, 0, 4, H);
+    } else {
+        ctx.fillStyle = "#1a0b02";
+        ctx.fillRect(0, 0, W, H);
+    }
+
+    // TUBOS ESTILO CANTINA (Cobre/Latón)
+    pipes.forEach(p => {
+        const metalBase = "#8e6e46"; 
+        const metalOscuro = "#5d432c"; 
+        const metalBrillo = "#d4af37"; 
+
+        ctx.strokeStyle = "#000"; 
+        ctx.lineWidth = 4;
+        
+        let gradInf = ctx.createLinearGradient(p.x, p.bottom, p.x + p.w, p.bottom);
+        gradInf.addColorStop(0, metalOscuro);
+        gradInf.addColorStop(0.3, metalBase);
+        gradInf.addColorStop(0.5, metalBrillo); 
+        gradInf.addColorStop(0.7, metalBase);
+        gradInf.addColorStop(1, metalOscuro);
+        
+        ctx.fillStyle = gradInf;
+        ctx.fillRect(p.x, p.bottom, p.w, H - p.bottom);
+        ctx.strokeRect(p.x, p.bottom, p.w, H - p.bottom);
+        
+        ctx.fillRect(p.x - 10, p.bottom, p.w + 20, 40);
+        ctx.strokeRect(p.x - 10, p.bottom, p.w + 20, 40);
+        
+        let gradSup = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
+        gradSup.addColorStop(0, metalOscuro);
+        gradSup.addColorStop(0.3, metalBase);
+        gradSup.addColorStop(0.5, metalBrillo);
+        gradSup.addColorStop(0.7, metalBase);
+        gradSup.addColorStop(1, metalOscuro);
+        
+        ctx.fillStyle = gradSup;
+        ctx.fillRect(p.x, 0, p.w, p.top);
+        ctx.strokeRect(p.x, 0, p.w, p.top);
+        
+        ctx.fillRect(p.x - 10, p.top - 40, p.w + 20, 40);
+        ctx.strokeRect(p.x - 10, p.top - 40, p.w + 20, 40);
+        
+        let neonColor = (currentBackgroundImg.src.includes("fondo1") || currentBackgroundImg.src.includes("fondo3")) ? "#e74c3c" : "#f1c40f";
+        ctx.save();
+        ctx.shadowBlur = 15; ctx.shadowColor = neonColor;
+        ctx.fillStyle = neonColor;
+        ctx.globalAlpha = 0.8 + Math.sin(state.frame * 0.2) * 0.2; 
+        ctx.fillRect(p.x + p.w - 5, 0, 5, p.top);
+        ctx.fillRect(p.x + p.w - 5, p.bottom, 5, H - p.bottom);
+        ctx.restore();
+    });
+
+    powerups.forEach(pw => {
+        ctx.save();
+        let img = POWERUP_IMGS[pw.type];
+        let size = pw.size + Math.sin(pw.phase)*5;
+        ctx.shadowBlur = 20; 
+        ctx.shadowColor = pw.type === 'limon' ? '#2ecc71' : (pw.type === 'shot' ? '#e74c3c' : '#f1c40f');
+        ctx.drawImage(img, pw.x - size/2, pw.y - size/2 + Math.sin(pw.phase)*15, size, size);
+        ctx.restore();
+    });
+
+    ctx.save();
+    ctx.translate(bird.x + bird.w/2, bird.y + bird.h/2);
+    ctx.rotate(bird.r);
+    
+    let scale = BOTTLE_DATA[selectedKey].scale || 1.0;
+    ctx.scale(scale, scale);
+
+    if(state.invul > 0) {
+        ctx.shadowBlur = 40; 
+        ctx.shadowColor = "#ff0000"; 
+        ctx.globalAlpha = 1.0; 
+
+        if (state.invul < 80) { 
+             if (state.frame % 30 < 15) ctx.shadowColor = "rgba(255,0,0,0.3)";
+             else ctx.shadowColor = "#ff0000";
+        }
+    }
+    
+    ctx.drawImage(BOTTLE_DATA[selectedKey].img, -bird.w/2, -bird.h/2, bird.w, bird.h);
+    ctx.restore();
+
+    particles.forEach(p => {
+        ctx.fillStyle = `rgba(255, 255, 255, ${p.l})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    });
+
+    if(state.mode === "OVER") {
+        ctx.strokeStyle = "rgba(255,255,255,0.4)";
+        ctx.lineWidth = 2;
+        screenCracks.forEach(lines => {
+            ctx.beginPath();
+            lines.forEach(l => { ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); });
+            ctx.stroke();
+        });
+
+        splinters.forEach(s => {
+            ctx.fillStyle = `rgba(212, 175, 55, ${s.l})`;
+            ctx.fillRect(s.x, s.y, s.s, s.s);
+        });
+    }
+
+    // 🔥 MODIFICACIÓN AQUÍ: EFECTO VISUAL DE APAGÓN 🔥
+    if (state.currentEvent === "apagon") {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.75)"; // Se oscurece un 75%
+        ctx.fillRect(0, 0, W, H);
+    }
+
+    floatingTexts.forEach(t => {
+        ctx.font = `bold ${t.glitch ? '2.5rem' : '2rem'} 'Impact'`;
+        ctx.textAlign = "center";
+        ctx.fillStyle = t.glitch ? `hsl(${Math.random()*360}, 100%, 50%)` : `rgba(241, 196, 15, ${t.l})`;
+        ctx.fillText(t.txt, t.x, t.y);
+    });
+
+    if (state.mode === "PLAY") {
+        let pulse = 1 + Math.sin(state.frame * 0.1) * (state.scorePop * 0.3);
+        ctx.font = `bold ${3.5 * pulse}rem 'Impact'`;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fff";
+        ctx.shadowBlur = 15; ctx.shadowColor = "#f1c40f";
+        ctx.fillText(state.score, W / 2, 90);
+        ctx.shadowBlur = 0;
+    }
+
+    if(state.flash > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${state.flash})`;
+        ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.restore();
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+function handleJump(e) {
+    if(e.type === 'touchstart') e.preventDefault();
+    if(state.mode === "PLAY") { bird.v = bird.j; createJumpParticle(); }
+}
+
+canvas.addEventListener("touchstart", handleJump, {passive: false});
+canvas.addEventListener("mousedown", handleJump);
+window.addEventListener("keydown", (e) => { if(e.code === "Space") handleJump(e); });
+
+loop();
+</script>
+</body>
+</html>
